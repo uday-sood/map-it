@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Map-It!</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.3/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.3/dist/leaflet.js"></script>
+
+    <style>
+        #map {
+            height: 500px;
+            width: 100%;
+        }
+    </style>
+</head>
+<body>
+    <h1>Map-It!</h1>
+    <img src="{{ image_path }}" alt="Guess this location" style="max-width:100%; height:auto;">
+
+    <div id="map"></div>
+
+    <div id="result"></div>
+
+    <form id="guess-form" action="/guess" method="POST">
+        <input type="hidden" name="latitude" id="latitude">
+        <input type="hidden" name="longitude" id="longitude">
+        <input type="hidden" name="location_id" id="location_id" value="{{ location_id }}">
+        <input type="submit" value="Submit Guess">
+    </form>
+
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.3/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.3/dist/leaflet.js"></script>
+
+    <script>
+        var currentMarker = null; // Variable to hold the current marker
+
+        // Initialize the map
+        var map = L.map('map').setView([20, 0], 2);  // World view
+
+        // Set up the tile layer
+        L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png', {
+            maxZoom: 18,
+            attribution: '&copy; <a href="https://carto.com/">CARTO</a> contributors'
+        }).addTo(map);
+
+        // Add click event to the map
+        map.on('click', function(e) {
+            // Remove existing marker if any
+            if (currentMarker) {
+                map.removeLayer(currentMarker);
+            }
+
+            // Get latitude and longitude of the click
+            var lat = e.latlng.lat;
+            var lon = e.latlng.lng;
+
+            // Set the form\'s hidden inputs to the clicked coordinates
+            document.getElementById('latitude').value = lat;
+            document.getElementById('longitude').value = lon;
+
+            // Add new marker to the map and store its reference
+            currentMarker = L.marker([lat, lon]).addTo(map).bindPopup("Your guess").openPopup();
+        });
+
+        // Handle form submission
+        document.getElementById('guess-form').addEventListener('submit', function(e) {
+            e.preventDefault();  // Prevent form from reloading the page
+
+            var formData = new FormData(this);
+
+            // Make an AJAX request to the backend
+            fetch('/guess', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                document.getElementById('result').innerHTML = data.result;
+                if (data.result.startsWith("Congratulations!")) {
+                    setTimeout(() => {
+                        location.reload();
+                    }, 2000); // Reload after 2 seconds
+                }
+            });
+        });
+    </script>
+</body>
+</html>
